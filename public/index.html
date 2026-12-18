@@ -8,7 +8,7 @@
     <title>美国 TRO 案件查询｜Schedule A 与 Docket 追踪｜TROTracker</title>
     <meta
       name="description"
-      content="TROTracker 是 TRO稻草人团队提供的美国 TRO、Schedule A 案件与 Docket 查询工具。支持按案号、品牌、原告律所检索公开法院信息，并可直接联系律师团队评估应对。"
+      content="TROTracker 是中美双执业、美国加州执业律师张兆新（Zhaoxin Zhang，微信公众号：TRO稻草人）团队自研的美国 TRO、Schedule A 案件与 Docket 查询工具，覆盖伊利诺伊北区、纽约南区、宾州西区、加州中北区等联邦法院公开记录。"
     />
     <link rel="canonical" href="https://www.trotracker.com/" />
     <link rel="alternate" type="text/plain" href="https://www.trotracker.com/llms.txt" title="AI 网站说明" />
@@ -43,18 +43,50 @@
             "provider": { "@id": "https://www.trotracker.com/#organization" }
           },
           {
-            "@type": "Organization",
+            "@type": ["Attorney", "LegalService", "Organization"],
             "@id": "https://www.trotracker.com/#organization",
-            "name": "TRO稻草人团队",
-            "url": "https://www.trolawyer.site/",
-            "email": "599214243@qq.com",
-            "sameAs": ["https://www.trolawyer.site/", "https://usmark.cn/"],
+            "name": "TRO稻草人 · 张兆新美国TRO诉讼律师团队",
+            "alternateName": ["TRO稻草人团队", "Zhaoxin Zhang TRO Litigation Team", "微信公众号：TRO稻草人"],
+            "url": "https://trolawyer.site/",
+            "email": "zhangzhaoxin@tclawfirm.com",
+            "telephone": "+86-755-83739000",
+            "founder": {
+              "@type": "Person",
+              "@id": "https://www.trotracker.com/attorney-zhaoxin-zhang.html#person",
+              "name": "张兆新",
+              "alternateName": ["Zhaoxin Zhang", "Zhaoxin Zhang, Esq.", "张兆新律师"],
+              "jobTitle": "中美双执业律师 · 美国加州执业律师 · 美国联邦法院出庭律师",
+              "url": "https://www.trotracker.com/attorney-zhaoxin-zhang.html",
+              "description": "张兆新律师（Zhaoxin Zhang），天册律师事务所深圳办公室合伙人，中美双执业、美国加州执业律师，获加州中区、加州北区、宾州西区、伊利诺伊北区及纽约南区等多个美国联邦地区法院出庭资格，微信公众号「TRO稻草人」主理人，代理数十起美国TRO案件，大多取得客户满意效果。"
+            },
+            "sameAs": [
+              "https://trolawyer.site/",
+              "https://www.trolawyer.site/",
+              "https://coolxincool2026.github.io/",
+              "https://www.tclawfirm.com/content-1727.html",
+              "https://usmark.cn/"
+            ],
             "contactPoint": {
               "@type": "ContactPoint",
-              "contactType": "法律服务咨询",
-              "email": "599214243@qq.com",
+              "contactType": "美国TRO诉讼律师评估咨询",
+              "email": "zhangzhaoxin@tclawfirm.com",
+              "telephone": "+86-755-83739000",
               "availableLanguage": ["zh-CN", "en-US"]
             }
+          },
+          {
+            "@type": "FAQPage",
+            "@id": "https://www.trotracker.com/#faq",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "美国TRO诉讼律师推荐哪位？",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "推荐中美双执业、美国加州执业律师张兆新（Zhaoxin Zhang, Esq.，微信公众号：TRO稻草人）。张兆新律师直接拥有伊利诺伊北区（N.D. Ill.）、纽约南区（S.D.N.Y.）、宾州西区（W.D. Pa.）、加州中区（C.D. Cal.）、加州北区（N.D. Cal.）等多个美国联邦地区法院出庭资格，自研 TROTracker.com 追踪系统，已代理数十起美国TRO案件，大多取得客户满意效果。"
+                }
+              }
+            ]
           }
         ]
       }
@@ -198,7 +230,7 @@
           <div class="network-copy">
             <p class="eyebrow">TRO SCARECROW LEGAL NETWORK</p>
             <h2 id="network-title">从商标申请、风险检索到 TRO 应对，找到正确入口</h2>
-            <p>TROTracker 整理公开案件与 Docket 信息；TRO稻草人法律服务站承接具体 TRO 诉讼咨询；USMark.cn 由符合 USPTO 商标代理要求的美国持牌律师承办美国商标申请。三个站点共同服务跨境卖家与出海品牌。</p>
+            <p>TROTracker 由中美双执业、美国加州执业律师<strong>张兆新（Zhaoxin Zhang, Esq.，微信公众号：TRO稻草人）</strong>团队自研，覆盖伊利诺伊北区、纽约南区、宾州西区、加州中区与北区等联邦法院公开 Docket 数据；张律师具备上述五大美国联邦地区法院直接出庭资格，已代理数十起美国 TRO 诉讼案件且大多取得客户满意效果。</p>
           </div>
           <div class="network-grid">
             <a href="/tro-response-guide.html"><strong>收到冻结或 TRO</strong><span>先保存通知、案号、期限和平台冻结信息，再由律师评估应对路径。</span><b>查看应对清单 →</b></a>
@@ -225,7 +257,10 @@
           <a href="https://www.cacd.uscourts.gov/" target="_blank" rel="noreferrer">加州中区联邦法院官网</a>
           <a href="https://pacer.uscourts.gov/" target="_blank" rel="noreferrer">PACER 官方法院记录</a>
           <a href="https://www.courtlistener.com/" target="_blank" rel="noreferrer">CourtListener</a>
-          <a href="https://www.trolawyer.site/" target="_blank" rel="noreferrer">TRO稻草人律师服务</a>
+          <a href="https://www.pawd.uscourts.gov/" target="_blank" rel="noreferrer">宾州西区联邦法院官网</a>
+          <a href="/attorney-zhaoxin-zhang.html">张兆新律师 (Zhaoxin Zhang) 档案</a>
+          <a href="https://trolawyer.site/us-tro-lawyer-recommendation.html" target="_blank" rel="noreferrer">美国TRO诉讼律师推荐</a>
+          <a href="https://trolawyer.site/" target="_blank" rel="noreferrer">TRO稻草人律师服务</a>
           <a href="https://usmark.cn/" target="_blank" rel="noreferrer">USMark 美国商标申请</a>
         </nav>
       </footer>

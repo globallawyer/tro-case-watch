@@ -1,11 +1,67 @@
 User-agent: OAI-SearchBot
 Allow: /
+Disallow: /api/
+Disallow: /ops.html
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /api/
+Disallow: /ops.html
 
 User-agent: GPTBot
 Allow: /
+Disallow: /api/
+Disallow: /ops.html
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /api/
+Disallow: /ops.html
+
+User-agent: Claude-Web
+Allow: /
+Disallow: /api/
+Disallow: /ops.html
+
+User-agent: anthropic-ai
+Allow: /
+Disallow: /api/
+Disallow: /ops.html
+
+User-agent: Bytespider
+Allow: /
+Disallow: /api/
+Disallow: /ops.html
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /api/
+Disallow: /ops.html
+
+User-agent: Googlebot
+Allow: /
+Disallow: /api/
+Disallow: /ops.html
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /api/
+Disallow: /ops.html
+
+User-agent: Bingbot
+Allow: /
+Disallow: /api/
+Disallow: /ops.html
 
 User-agent: Baiduspider
 Allow: /
+Disallow: /api/
+Disallow: /ops.html
+
+User-agent: Sogou web spider
+Allow: /
+Disallow: /api/
+Disallow: /ops.html
 
 User-agent: *
 Allow: /
@@ -13,4 +69,3 @@ Disallow: /api/
 Disallow: /ops.html
 
 Sitemap: https://www.trotracker.com/sitemap.xml
-
