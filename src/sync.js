@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { syncRecapFeed } from "./providers/recap-feed.js";
 import { buildTagsMarker, classifyCase, discoveryPresets } from "./queries.js";
 import { docketLooksLike, normalizeDocket, normalizeDocketIdentity, normalizeText } from "./insights.js";
 import {
@@ -1098,6 +1099,7 @@ export class CaseSyncService {
 
       try {
         const courtFeedResult = await this.syncCourtFeedsRecent(mode);
+        stats.recapFeed = courtFeedResult.recapFeed;
         stats.courtFeedCasesUpserted += courtFeedResult.casesUpserted || 0;
         stats.courtFeedEntriesUpserted += courtFeedResult.docketEntriesUpserted || 0;
         stats.courtFeedLookups += courtFeedResult.lookupsTriggered || 0;
@@ -3205,6 +3207,13 @@ export class CaseSyncService {
   }
 
   async syncCourtFeedsRecent(mode = "recent") {
+    const recapFeed = mode === "recent" && this.store.db && process.env.RECAP_FEED_ENABLED !== "false"
+      ? await syncRecapFeed(this.store).catch(error => ({ error: error.code || error.name })) : null;
+    const result = await this.syncCourtRssRecent(mode);
+    return { ...result, recapFeed };
+  }
+
+  async syncCourtRssRecent(mode) {
     return this.store.batchMutations(async () => {
       if (!this.courtFeeds.enabled) {
         return {

@@ -8,6 +8,7 @@ import { Store } from "../src/db.js";
 import { CaseSyncService } from "../src/sync.js";
 import { PRIORITY_FEED_ENTRY_SOURCE } from "../src/priority-feed.js";
 import { CourtFeedClient } from "../src/providers/courtfeed.js";
+import { syncRecapFeed, parseRecapFeed } from "../src/providers/recap-feed.js";
 import { classifyCase } from "../src/queries.js";
 
 function createStore() {
@@ -103,6 +104,36 @@ test("same-day unnumbered signal entries retain detail and survive repeated impo
     const entries = store.getCase(saved.id).entries;
     assert.equal(entries.length, 2);
     assert.ok(entries.some(entry => entry.description.includes("May 15")));
+  } finally { store.db.close(); fs.rmSync(directory, { recursive: true, force: true }); }
+});
+
+test("public RECAP validates court and docket, fills only absent numbers and backs off", async () => {
+  const { directory, store } = createStore();
+  try {
+    const saved = store.upsertCase(targetCase());
+    const base = "https://www.courtlistener.com/docket/73194302/";
+    const xml = '<feed><title>Docket updates for Example, 2:26-cv-00651</title><link href="' + base +
+      'feed/" rel="self"/>' + [7, 8].map(n => '<entry><title>Entry #' + n + ' in Example</title><id>' + base +
+      'example/#entry-' + n + '</id><published>2026-05-05T00:00:00</published><summary>Notice</summary>' +
+      '<link href="https://ecf.pawd.uscourts.gov/doc1/1"/></entry>').join("") +
+      '<entry><title>Minute entry from 2026-05-05 in Example</title><id>' + base +
+      'example/#minute-entry-12345</id><published>2026-05-05T00:00:00</published>' +
+      '<summary>Hearing held</summary></entry></feed>';
+    assert.equal(parseRecapFeed(xml, targetCase({court_id:"ilnd"})).length, 0);
+    assert.equal(parseRecapFeed(xml, targetCase({docket_number:"1:26-cv-00651"})).length, 0);
+    store.upsertDocketEntry(docketEntry(saved.id, "61tro", 7, "Notice of the hearing set for May 15 at 10 AM."));
+    const result = await syncRecapFeed(store, async () => xml);
+    assert.equal(result.added, 2, JSON.stringify(result));
+    assert.equal(store.getCase(saved.id).entries.length, 3);
+    assert.ok(store.getCase(saved.id).entries.some(e => !e.entry_number && e.description === "Hearing held"));
+    assert.ok(store.getCase(saved.id).entries.some(e => e.description.includes("May 15")));
+    assert.equal((await syncRecapFeed(store, async () => xml)).paused, true);
+    store.saveCheckpoint("recap-feed:recent", {});
+    assert.equal((await syncRecapFeed(store, async () => xml)).added, 0);
+    store.saveCheckpoint("recap-feed:recent", {});
+    const start = Date.now();
+    await syncRecapFeed(store, async () => { throw Object.assign(Error("Rate limited"), { status: 429 }); });
+    assert.ok(store.getCheckpoint("recap-feed:recent").next >= start + 3600000);
   } finally { store.db.close(); fs.rmSync(directory, { recursive: true, force: true }); }
 });
 

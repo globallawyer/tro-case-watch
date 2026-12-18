@@ -4385,7 +4385,7 @@ async function main() {
       config.priorityFeed.schedulerBootstrapDelayMs
     );
   }
-  if (config.courtFeeds?.enabled) {
+  if (config.courtFeeds?.enabled || process.env.RECAP_FEED_ENABLED === "true") {
     scheduleSourceMode("courtfeeds", config.sync.courtFeedsIntervalMs, 90 * 1000);
   }
   if (config.recentFilings?.enabled) {
