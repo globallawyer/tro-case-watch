@@ -4,6 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { Store } from "../src/db.js";
+import { deriveCaseInsights } from "../src/insights.js";
 import { CaseSyncService } from "../src/sync.js";
 import { SignalFeedClient } from "../src/providers/signal-feed.js";
 import { verifiesMissingOffice } from "../src/verified-case-identity.js";
@@ -25,6 +26,22 @@ function record(key, overrides = {}) {
   return { ...reference, source_case_key: key, source_case_id: key, primary_source: "61tro",
     court_name: "Northern District of Illinois", tags_marker: "|seller_tro|schedule_a|", ...overrides };
 }
+
+test("a TRO title alone cannot establish a grant or turn a directory into counsel", () => {
+  const inspect = description => deriveCaseInsights({ entries: [{ description }], raw: { firm: ["61TRO案件查询网", "Example LLP"] } });
+  const title = inspect("[Temporary Restraining Order]");
+  assert.notEqual(title.status.key, "tro_granted");
+  assert.equal(title.lead_law_firm, "Example LLP");
+  assert.equal(inspect("Motion for Temporary Restraining Order").status.key, "tro_pending");
+  assert.notEqual(inspect("Order denying motion for temporary restraining order").status.key, "tro_granted");
+  assert.equal(inspect("Order granting motion for temporary restraining order").status.key, "tro_granted");
+});
+
+test("home page ranks real activity ahead of office prefixes before pagination", () => withStore(store => {
+  store.upsertCase(record("old", { docket_number: "9:26-cv-81150", date_filed: "2026-09-14" }));
+  store.upsertCase(record("new", { docket_number: "1:26-cv-12712" }));
+  assert.equal(store.listCases({ category: "all", pageSize: 1 }).items[0].docket_number, "1:26-cv-12712");
+}));
 
 test("missing-office identity requires exact court, plaintiff and filing date", () => {
   assert.equal(verifiesMissingOffice(reference, verified), true);

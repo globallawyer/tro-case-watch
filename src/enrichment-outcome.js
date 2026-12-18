@@ -64,10 +64,16 @@ export function planEnrichmentRetry(job, result, {
   const hadFailure = failures.some(item => item.retryable && !item.deferred);
   const retryAttempts = Number(job.retryAttempts || 0) + (hadFailure ? 1 : 0);
   const exhausted = hadFailure && retryAttempts >= Math.max(1, maxAttempts);
+  // The worker rechecks persisted provider pauses before every request.
+  const paused = remaining.filter(provider => failed.get(provider)?.code === "PROVIDER_BACKOFF");
+  const nextPause = paused.length && paused.length === remaining.length
+    ? Math.min(...paused.map(provider => failed.get(provider).retryAfterMs))
+    : 0;
   const delay = result.stoppedReason === "memory-pressure"
     ? memoryRetryDelayMs
     : Math.max(retryDelayMs * (hadFailure ? 2 ** Math.min(Math.max(retryAttempts - 1, 0), 4) : 1),
-        ...failures.filter(item => remaining.includes(item.provider)).map(item => Number(item.retryAfterMs || 0)));
+        nextPause, ...failures.filter(item => remaining.includes(item.provider) && item.code !== "PROVIDER_BACKOFF")
+          .map(item => Number(item.retryAfterMs || 0)));
   return {
     providers: exhausted ? [] : remaining,
     retryAttempts,

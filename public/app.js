@@ -430,15 +430,17 @@ function bindQrCardFrost() {
 }
 
 function renderCourtOptions(courts) {
-  const selected = state.court;
-  courtFilter.innerHTML = [`<option value="">全部法院</option>`]
-    .concat(
-      courts.map(
-        (court) =>
-          `<option value="${court.court_id || ""}" ${court.court_id === selected ? "selected" : ""}>${court.court_name} (${court.total})</option>`
-      )
-    )
-    .join("");
+  const groups = new Map();
+  for (const court of courts) {
+    if (!court.court_id) continue;
+    const group = groups.get(court.court_id) || { ...court, total: 0 };
+    group.total += Number(court.total);
+    groups.set(court.court_id, group);
+  }
+  const options = [...groups.values()].sort((a, b) => b.total - a.total)
+    .map(court => new Option(`${court.court_name || court.court_id} (${court.total})`, court.court_id));
+  courtFilter.replaceChildren(new Option("全部法院", ""), ...options);
+  courtFilter.value = groups.has(state.court) ? state.court : "";
 }
 
 function renderCasesLoading(message = "正在检索案件，请稍候。") {

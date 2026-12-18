@@ -58,6 +58,14 @@ test("provider cooldowns do not consume failed-attempt budget and are persisted 
   assert.equal(nextEnrichmentProviderState(circuit, null, { now: 1 }).failures, 0);
 });
 
+test("a paused provider does not postpone an independent case retry", () => {
+  const paused = enrichmentFailure({ code: "PROVIDER_BACKOFF", deferred: true, retryAfterMs: 7200000 }, "archive");
+  const empty = enrichmentFailure({ code: "EMPTY_CASE_SEARCH" }, "feed");
+  const plan = planEnrichmentRetry({ providers: ["archive", "feed"] }, { failedProviders: [paused, empty] });
+  assert.equal(plan.requeueAfterMs, 1200000);
+  assert.deepEqual(plan.providers, ["archive", "feed"]);
+});
+
 test("six actual failures stop immediate retries without losing unresolved outcomes", () => {
   const plan = planEnrichmentRetry({ providers: ["source"], retryAttempts: 5 }, {
     failedProviders: [enrichmentFailure(new Error("fetch failed"), "source")]

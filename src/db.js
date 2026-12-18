@@ -4726,10 +4726,7 @@ export class Store {
         FROM cases
         WHERE ${whereSql}
         ORDER BY
-          docket_number DESC,
-          COALESCE(priority_activity_at, ${CASE_PRIORITY_ACTIVITY_SQL}) DESC,
-          latest_docket_filed_at DESC,
-          updated_at DESC,
+          MAX(COALESCE(latest_docket_filed_at, ''), date_filed) DESC,
           date_filed DESC,
           docket_count DESC,
           id DESC

@@ -126,13 +126,14 @@ function pullPlaintiffName(caseLike) {
 
 function pullLawFirms(caseLike) {
   const priorityFeedFirm = normalize(getPriorityFeedRaw(caseLike.raw)?.lawFirm);
-  if (priorityFeedFirm) {
+  const isFirm = value => value && !/(?:案件查询网|站内归档|61tro|worldtro|trohub)/i.test(value);
+  if (isFirm(priorityFeedFirm)) {
     return [priorityFeedFirm];
   }
 
   const rawFirms = caseLike.raw?.firm;
   if (Array.isArray(rawFirms) && rawFirms.length) {
-    return uniqueStrings(rawFirms);
+    return uniqueStrings(rawFirms).filter(isFirm);
   }
 
   return [];
@@ -248,6 +249,17 @@ function sanitizeDefendants(caseLike, plaintiffNames = []) {
   return [...unique.values()];
 }
 
+function hasGrant(text, relief) {
+  return text.split(/[|.!?;\n]/).some(part => {
+    if (!part.includes(relief) || /\b(?:not|denied|denying|declined|proposed|vacated|seeks?|requesting|would|should)\b/.test(part)) return false;
+    const [before, after] = part.split(relief);
+    return /\b(?:order granting|court (?:hereby )?(?:grants|granted|issues|issued))\s+(?:(?:the|a|an|ex parte|plaintiff's|motion|application|for|entry|of|\d+)\s+)*$/.test(before) ||
+      /^\s+(?:(?:is|was|has been|hereby)\s+)*granted\b/.test(after) ||
+      (/^\s+(?:(?:is|was|has been|hereby)\s+)*(?:issued|entered)\b/.test(after) &&
+        !/\b(?:motion|application|request) for (?:a |an )?$/.test(before));
+  });
+}
+
 function deriveStatus(caseLike, text) {
   const dateTerminated = normalize(caseLike.date_terminated);
 
@@ -264,7 +276,7 @@ function deriveStatus(caseLike, text) {
     };
   }
 
-  if (text.includes("preliminary injunction") && (text.includes("grant") || text.includes("grants"))) {
+  if (hasGrant(text, "preliminary injunction")) {
     return {
       key: "pi",
       label: "已到 PI / 初步禁令",
@@ -272,10 +284,7 @@ function deriveStatus(caseLike, text) {
     };
   }
 
-  if (
-    text.includes("temporary restraining order") &&
-    (text.includes("grant") || text.includes("order") || text.includes("entered"))
-  ) {
+  if (hasGrant(text, "temporary restraining order")) {
     return {
       key: "tro_granted",
       label: "TRO 已下发",
@@ -283,7 +292,7 @@ function deriveStatus(caseLike, text) {
     };
   }
 
-  if (text.includes("motion for temporary restraining order")) {
+  if (text.includes("motion for temporary restraining order") && !/\b(?:denied|denying|withdrawn)\b/.test(text)) {
     return {
       key: "tro_pending",
       label: "TRO 申请中",
