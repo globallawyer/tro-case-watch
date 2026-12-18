@@ -43,6 +43,21 @@ test("public discovery hydrates all 15 published cases by default", async () => 
   }
 });
 
+test("activity rows complement filings without importing unverified cases or event dates", async () => {
+  const client = new SignalFeedClient({ enabled: true, publicCasesUrl: "https://www.trohub.com/cases" });
+  const row = '<tr><td>Dec 17, 2026</td><td><a href="/cases/older"><span>1:26-cv-15156 Liang</span></a></td></tr>';
+  client.requestText = async url => url.endsWith("/cases") ? buildPublicRows(2) : row + row + row.replace('/cases/', 'https://other.test/cases/');
+  const candidates = await client.fetchPublicRecent();
+  assert.equal(candidates.length, 3);
+  assert.equal(candidates[1].docketNumber, "1:26-cv-15156");
+  assert.equal(candidates[1].dateFiled, null);
+  client.fetchPublicDetail = async () => null;
+  assert.equal((await client.fetchRecent()).items.length, 2);
+  client.fetchPublicDetail = async url => url.endsWith("older")
+    ? { docketNumber: "1:26-cv-15156", courtId: "ilnd", entries: [{ title: "Order" }] } : null;
+  assert.equal((await client.fetchRecent({ maxCases: 2 })).hydratedItems, 1);
+});
+
 test("authenticated discovery accepts the official 100-case ceiling", () => {
   const client = new SignalFeedClient({
     enabled: true,

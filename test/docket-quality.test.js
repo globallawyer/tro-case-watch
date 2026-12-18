@@ -88,6 +88,24 @@ test("verified detailed source upgrades an unambiguous state-only catalog identi
   } finally { store.db.close(); fs.rmSync(directory, { recursive: true, force: true }); }
 });
 
+test("same-day unnumbered signal entries retain detail and survive repeated imports", () => {
+  const { directory, store } = createStore();
+  try {
+    const service = new CaseSyncService({ config: { sync: {} }, store });
+    const saved = store.upsertCase(targetCase());
+    const item = { docketId: "same-day", docketNumber: saved.docket_number, courtId: saved.court_id,
+      courtName: saved.court_name, caseName: saved.case_name, entries: [
+        { filedAt: "2026-05-05", title: "Order", description: "The hearing is continued to May 15 at 10 AM." },
+        { filedAt: "2026-05-05", title: "Notice", description: "Plaintiff filed a notice of service on all defendants." }
+      ] };
+    service.ingestSignalFeedItems([item]);
+    service.ingestSignalFeedItems([item]);
+    const entries = store.getCase(saved.id).entries;
+    assert.equal(entries.length, 2);
+    assert.ok(entries.some(entry => entry.description.includes("May 15")));
+  } finally { store.db.close(); fs.rmSync(directory, { recursive: true, force: true }); }
+});
+
 test("a continuous run of RSS titles still needs content completion", () => {
   const { directory, store } = createStore();
   try {

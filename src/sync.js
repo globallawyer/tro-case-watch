@@ -1712,7 +1712,12 @@ export class CaseSyncService {
 
       for (const entry of entries) {
         const documentNumber = Number(entry.documentNumber) > 0 ? entry.documentNumber : null;
-        const sourceEntryId = entry.entryId || `${item.docketId || normalizeDocketIdentity(docketNumber)}:${documentNumber || entry.filedAt || crypto.randomUUID()}`;
+        const body = String(entry.description || "").trim();
+        const title = String(entry.title || "").trim();
+        if (!body && !title) continue;
+        const description = !title || body.toLowerCase().includes(title.toLowerCase())
+          ? body : !body || title.includes(body) ? title : [title, body].join("\n");
+        const sourceEntryId = entry.entryId || `${item.docketId || normalizeDocketIdentity(docketNumber)}:${documentNumber || crypto.createHash("sha256").update(JSON.stringify([entry.filedAt, title || body])).digest("hex")}`;
         const savedEntry = this.store.upsertDocketEntry({
           case_id: savedCase.id,
           source_entry_key: `${SIGNAL_FEED_PROVIDER_KEY}:${savedCase.id}:${sourceEntryId}`,
@@ -1722,7 +1727,7 @@ export class CaseSyncService {
           entry_number: documentNumber,
           document_number: documentNumber,
           filed_at: entry.filedAt || null,
-          description: entry.title || "Docket entry",
+          description,
           absolute_url: entry.documentUrl || null,
           is_available: entry.documentUrl && !entry.restricted ? 1 : 0,
           page_count: null,

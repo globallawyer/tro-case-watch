@@ -127,6 +127,7 @@ function detailFromItem(item, detailUrl) {
     entries: (Array.isArray(item.entries) ? item.entries : []).map((entry) => ({
       entryId: entry.entry_id || entry.db_doc_id || null,
       title: htmlDecode(entry.title) || null,
+      description: htmlDecode(entry.description || entry.docket_text) || null,
       filedAt: normalizeSignalDate(entry.entry_date),
       documentNumber: entry.doc_number ?? null,
       documentUrl: entry.docLink || null,
@@ -304,7 +305,7 @@ function parsePublicRows(html, publicCasesUrl) {
 
   for (const row of rows) {
     const linkMatch = row.match(/href="([^"]*\/cases\/[^"]+)"/i);
-    const docketMatch = row.match(/>(\d+:20\d{2}-cv-\d+)</i);
+    const docketMatch = row.match(/>\s*(\d+:(?:20)?\d{2}-cv-\d+)(?=\s|<)/i);
     if (!linkMatch || !docketMatch) {
       continue;
     }
@@ -312,6 +313,8 @@ function parsePublicRows(html, publicCasesUrl) {
     const titleValues = [...row.matchAll(/\btitle="([^"]+)"/gi)].map((match) => htmlDecode(match[1]).trim());
     const dateMatch = row.match(/>([A-Z][a-z]{2}\s+\d{1,2},\s+20\d{2})<\/td>/);
     const detailUrl = absoluteUrl(htmlDecode(linkMatch[1]), publicCasesUrl);
+    if (!detailUrl || new URL(detailUrl).origin !== new URL(publicCasesUrl).origin) continue;
+    const activity = /^\/(?:en\/?)?$/.test(new URL(publicCasesUrl).pathname);
     const idMatch = String(linkMatch[1]).match(/\/cases\/([a-f0-9]{32})-/i);
     const filedAt = dateMatch ? new Date(`${dateMatch[1]} 00:00:00 UTC`) : null;
 
@@ -320,7 +323,8 @@ function parsePublicRows(html, publicCasesUrl) {
       docketNumber: normalizeDocketNumber(docketMatch[1]),
       plaintiff: titleValues[0] || null,
       courtName: titleValues[1] || null,
-      dateFiled: filedAt && Number.isFinite(filedAt.getTime()) ? filedAt.toISOString().slice(0, 10) : null,
+      dateFiled: !activity && filedAt && Number.isFinite(filedAt.getTime()) ? filedAt.toISOString().slice(0, 10) : null,
+      ...(activity ? { activityOnly: true } : {}),
       detailUrl
     });
   }
@@ -360,6 +364,7 @@ function normalizeApiEntry(entry = {}) {
   return {
     entryId: entry.entryID || entry.entryId || null,
     title: entry.title || null,
+    description: htmlDecode(entry.description || entry.docketText) || null,
     filedAt: entry.entryDate || null,
     documentNumber: entry.docNumber ?? null,
     documentUrl: entry.docLink || null,
@@ -444,7 +449,13 @@ export class SignalFeedClient {
           : this.apiKey
             ? await this.fetchApiEntries(candidate)
             : null;
-        items.push({ ...candidate, ...(detail || {}) });
+        if (detail?.docketNumber && normalizeDocketNumber(detail.docketNumber) !== candidate.docketNumber) {
+          hydrationFailures.identityMismatch = (hydrationFailures.identityMismatch || 0) + 1;
+          continue;
+        }
+        if (!candidate.activityOnly || (detail?.docketNumber && detail.courtId && detail.entries?.length)) {
+          items.push({ ...candidate, ...(detail || {}), docketId: detail?.docketId || candidate.docketId });
+        }
         if (detail?.entries?.length) {
           hydratedItems += 1;
         } else {
@@ -453,7 +464,7 @@ export class SignalFeedClient {
       } catch (error) {
         const code = failureCode(error);
         hydrationFailures[code] = Number(hydrationFailures[code] || 0) + 1;
-        items.push(candidate);
+        if (!candidate.activityOnly) items.push(candidate);
       }
     }
 
@@ -477,8 +488,10 @@ export class SignalFeedClient {
     const url = new URL(this.publicCasesUrl);
     url.pathname = url.pathname.replace(/\/$/, "");
     url.searchParams.set("q", normalized.replace(/^\d+:/, "").replace(/^(\d{2})-/, "20$1-"));
-    const rows = parsePublicRows(await this.requestText(url.toString()), url.toString());
+    const html = await this.requestText(url.toString());
+    const rows = parsePublicRows(html, url.toString());
     if (!rows.length) {
+      if (/href="https?:\/\/[^"]+\/cases\//i.test(html)) return null;
       throw signalFeedError("EMPTY_CASE_SEARCH", "public search could not verify this case; not proof of source-wide failure");
     }
     const candidates = rows
@@ -560,21 +573,34 @@ export class SignalFeedClient {
   async fetchPublicRecent() {
     const html = await this.requestText(this.publicCasesUrl);
     const rows = parsePublicRows(html, this.publicCasesUrl);
-    if (rows.length) {
-      return rows;
-    }
-
     const pageUrl = new URL(this.publicCasesUrl);
+    if (rows.length && !/^(?:www\.)?trohub\.com$/i.test(pageUrl.hostname)) return rows;
     const languageRoot = pageUrl.pathname.startsWith("/en/") ? "/en/" : "/";
     const fallbackUrl = new URL(languageRoot, pageUrl.origin).toString();
     if (fallbackUrl === this.publicCasesUrl) {
+      if (rows.length) return rows;
       throw signalFeedError(
         "EMPTY_DISCOVERY",
         "signal feed public discovery returned no case rows"
       );
     }
-    const fallbackHtml = await this.requestText(fallbackUrl);
+    let fallbackHtml;
+    try {
+      fallbackHtml = await this.requestText(fallbackUrl);
+    } catch (error) {
+      if (rows.length) return rows;
+      throw error;
+    }
     const fallbackRows = parsePublicRows(fallbackHtml, fallbackUrl);
+    if (rows.length) {
+      // Alternate new filings with updates on older cases under the same request budget.
+      const combined = rows.flatMap((row, i) => [row, fallbackRows[i]]).concat(fallbackRows.slice(rows.length));
+      const unique = new Map();
+      for (const item of combined) {
+        if (item && (!unique.has(item.docketId) || !item.activityOnly)) unique.set(item.docketId, item);
+      }
+      return [...unique.values()];
+    }
     if (!fallbackRows.length) {
       throw signalFeedError(
         "EMPTY_DISCOVERY",
